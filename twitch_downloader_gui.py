@@ -341,7 +341,18 @@ class TwitchDownloaderGUI:
     def worker(self, cmd):
         result = tr("Ошибка скачивания")
         try:
-            with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            if os.name == "nt":
+                from dependencies import prepare
+                try:
+                    prefix = prepare(lambda msg: self.messages.put((False, msg)), self.stop.is_set)
+                except InterruptedError:
+                    return
+                except Exception as exc:
+                    raise RuntimeError(tr("Ошибка подготовки. Проверьте соединение и повторите попытку.") + f"\n{exc}") from exc
+                if self.stop.is_set():
+                    return
+                cmd = prefix + cmd[len(DOWNLOADER):]
+            with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   encoding="utf-8", errors="replace", start_new_session=os.name != "nt",
                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as p:
                 self.proc = p
@@ -404,13 +415,6 @@ class TwitchDownloaderGUI:
 
 
 if __name__ == "__main__":
-    if os.name == "nt":
-        from dependencies import prepare
-        try:
-            DOWNLOADER = prepare()
-        except Exception as exc:
-            messagebox.showerror("Twitch Downloader", tr("Ошибка подготовки. Проверьте соединение и повторите попытку.") + f"\n{exc}")
-            sys.exit(1)
     window = tk.Tk()
     TwitchDownloaderGUI(window)
     window.mainloop()

@@ -1,17 +1,17 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "Twitch Downloader 2.2.0"
-OutFile "TwitchDownloader-2.2.0-Setup.exe"
+Name "Twitch Downloader 2.2.1"
+OutFile "TwitchDownloader-2.2.1-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Twitch Downloader"
 Icon "app.ico"
 UninstallIcon "app.ico"
-VIProductVersion "2.2.0.0"
+VIProductVersion "2.2.1.0"
 VIAddVersionKey "ProductName" "Twitch Downloader"
 VIAddVersionKey "CompanyName" "BuBLiK"
 VIAddVersionKey "FileDescription" "Twitch Downloader Setup"
-VIAddVersionKey "FileVersion" "2.2.0"
+VIAddVersionKey "FileVersion" "2.2.1"
 VIAddVersionKey "LegalCopyright" "by BuBLiK"
 !define MUI_ICON "app.ico"
 !define MUI_UNICON "app.ico"
@@ -44,31 +44,41 @@ Function Launch
 FunctionEnd
 Section
   SetOutPath "$INSTDIR"
-  File "app.ico"
-  File "start.ps1"
-  File "twitch_downloader_gui.py"
-  File "languages.py"
-  File "dependencies.py"
+  File "dist\TwitchDownloader.exe"
   File "README.md"
+  ClearErrors
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  StrCpy $0 '$SYSDIR\WindowsPowerShell\v1.0\powershell.exe'
-  StrCpy $1 '-NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\start.ps1"'
-  CreateShortcut "$DESKTOP\Twitch Downloader.lnk" "$0" "$1" "$INSTDIR\app.ico" 0
-  CreateShortcut "$SMPROGRAMS\Twitch Downloader.lnk" "$0" "$1" "$INSTDIR\app.ico" 0
+  IfErrors failed
+  IfFileExists "$INSTDIR\Uninstall.exe" +2
+  Goto failed
+  Delete "$INSTDIR\start.ps1"
+  Delete "$INSTDIR\app.ico"
+  Delete "$INSTDIR\twitch_downloader_gui.py"
+  Delete "$INSTDIR\languages.py"
+  Delete "$INSTDIR\dependencies.py"
+  ClearErrors
+  CreateShortcut "$DESKTOP\Twitch Downloader.lnk" "$INSTDIR\TwitchDownloader.exe"
+  CreateShortcut "$SMPROGRAMS\Twitch Downloader.lnk" "$INSTDIR\TwitchDownloader.exe"
+  CreateShortcut "$SMPROGRAMS\Uninstall Twitch Downloader.lnk" "$INSTDIR\Uninstall.exe"
+  IfErrors failed
+  WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Twitch Downloader"
   WriteRegStr HKCU "${KEY}" "Publisher" "BuBLiK"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.2.0"
-  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\app.ico"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.2.1"
+  WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\TwitchDownloader.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  Goto done
+failed:
+  MessageBox MB_ICONSTOP "Could not install the uninstaller or shortcuts. Close Twitch Downloader and retry." /SD IDOK
+  SetErrorLevel 1
+  Abort
+done:
 SectionEnd
 Section "Uninstall"
   Delete "$DESKTOP\Twitch Downloader.lnk"
   Delete "$SMPROGRAMS\Twitch Downloader.lnk"
-  Delete "$INSTDIR\app.ico"
-  Delete "$INSTDIR\start.ps1"
-  Delete "$INSTDIR\twitch_downloader_gui.py"
-  Delete "$INSTDIR\languages.py"
-  Delete "$INSTDIR\dependencies.py"
+  Delete "$SMPROGRAMS\Uninstall Twitch Downloader.lnk"
+  Delete "$INSTDIR\TwitchDownloader.exe"
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
