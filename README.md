@@ -1,10 +1,14 @@
-# Twitch Downloader 3.0.0 for Windows
+# Twitch Downloader 3.0.1 for Windows
+
+## Hotfix
+
+Switching between light and dark themes with a video loaded now keeps the preview, timeline and export controls in place. The range list uses extra vertical space. In version 3.0.0, open **Settings → Check for updates → Update**.
 
 Preview Twitch videos, mark several highlights and export them as separate clips or a single MP4. The new interface includes **Download**, **Queue**, **History**, **Favorites** and **Settings**. English, Russian, German, Simplified Chinese and Japanese are available.
 
 ## Install or update
 
-On Windows 10 or 11 x64, run **TwitchDownloader-3.0.0-Setup.exe**. If you have 2.4.0, choose **Check for updates → Update**. The first video lookup downloads missing media tools. The installer is unsigned.
+On Windows 10 or 11 x64, run **TwitchDownloader-3.0.1-Setup.exe**. If you have 2.4.0, choose **Check for updates → Update**. The first video lookup downloads missing media tools. The installer is unsigned.
 
 ## Make a highlight reel
 

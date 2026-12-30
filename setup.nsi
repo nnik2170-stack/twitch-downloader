@@ -3,17 +3,17 @@ Unicode true
 !include "x64.nsh"
 !include "FileFunc.nsh"
 Var UpdateMode
-Name "Twitch Downloader 3.0.0"
-OutFile "TwitchDownloader-3.0.0-Setup.exe"
+Name "Twitch Downloader 3.0.1"
+OutFile "TwitchDownloader-3.0.1-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Twitch Downloader"
 Icon "app.ico"
 UninstallIcon "app.ico"
-VIProductVersion "3.0.0.0"
+VIProductVersion "3.0.1.0"
 VIAddVersionKey "ProductName" "Twitch Downloader"
 VIAddVersionKey "CompanyName" "BuBLiK"
 VIAddVersionKey "FileDescription" "Twitch Downloader Setup"
-VIAddVersionKey "FileVersion" "3.0.0"
+VIAddVersionKey "FileVersion" "3.0.1"
 VIAddVersionKey "LegalCopyright" "by BuBLiK"
 !define MUI_ICON "app.ico"
 !define MUI_UNICON "app.ico"
@@ -90,7 +90,7 @@ replaced:
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Twitch Downloader"
   WriteRegStr HKCU "${KEY}" "Publisher" "BuBLiK"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "3.0.0"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "3.0.1"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\TwitchDownloader.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   ${If} $UpdateMode == 1

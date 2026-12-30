@@ -14,7 +14,7 @@ from functools import partial
 os.environ.setdefault(
     "QT_FFMPEG_PROTOCOL_WHITELIST", "https,http,httpproxy,tls,tcp,crypto"
 )
-from PySide6.QtCore import Qt, QTimer, QUrl, Signal, QObject, QRectF, QPointF
+from PySide6.QtCore import Qt, QTimer, QUrl, Signal, QObject, QRectF, QPointF, QSize
 from PySide6.QtGui import QIcon, QPixmap, QColor, QPainter, QPen, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication,
@@ -142,6 +142,16 @@ def fill(t, rows):
             t.setItem(r, c, item)
     if 0 <= n < len(rows):
         t.selectRow(n)
+
+
+class PreviewVideo(QVideoWidget):
+    """Keep the decoder's native frame size out of layout calculations on restyle."""
+
+    def sizeHint(self):
+        return QSize(320, 180)
+
+    def minimumSizeHint(self):
+        return QSize(0, 0)
 
 
 class Timeline(QWidget):
@@ -540,12 +550,15 @@ class Studio(QMainWindow):
         self.cover.setStyleSheet("background:#100f1a;color:#c2b9de;border-radius:10px")
         self.cover.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
         self.stack.addWidget(self.cover)
-        self.video = QVideoWidget()
+        self.video = PreviewVideo()
+        self.video.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        self.video.setAspectRatioMode(Qt.KeepAspectRatio)
         self.stack.addWidget(self.video)
         self.still = QLabel()
         self.still.setAlignment(Qt.AlignCenter)
         self.still.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
         self.stack.addWidget(self.still)
+        self.stack.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
         self.stack.setMinimumSize(310, 180)
         l.addWidget(self.stack, 1)
         self.play = self.button("", self.play_pause, True)
@@ -583,7 +596,8 @@ class Studio(QMainWindow):
         r.addWidget(box(self.set_a, (self.a, 1), self.set_b, (self.b, 1)))
         self.cliptable = table([0, 0, 110])
         self.cliptable.setMinimumHeight(96)
-        self.cliptable.setMaximumHeight(173)
+        # Let the table take spare height instead of spreading controls apart.
+        self.cliptable.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Ignored)
         self.cliptable.cellDoubleClicked.connect(self.review)
         r.addWidget(
             box(
