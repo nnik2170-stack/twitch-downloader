@@ -3,7 +3,7 @@ import re
 from urllib.request import Request, urlopen
 from languages import tr
 
-VERSION = "3.0.2"
+VERSION = "3.0.3"
 REPO = "nnik2170-stack/twitch-downloader"
 
 

@@ -3,17 +3,17 @@ Unicode true
 !include "x64.nsh"
 !include "FileFunc.nsh"
 Var UpdateMode
-Name "Twitch Downloader 3.0.2"
-OutFile "TwitchDownloader-3.0.2-Setup.exe"
+Name "Twitch Downloader 3.0.3"
+OutFile "TwitchDownloader-3.0.3-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Twitch Downloader"
 Icon "app.ico"
 UninstallIcon "app.ico"
-VIProductVersion "3.0.2.0"
+VIProductVersion "3.0.3.0"
 VIAddVersionKey "ProductName" "Twitch Downloader"
 VIAddVersionKey "CompanyName" "BuBLiK"
 VIAddVersionKey "FileDescription" "Twitch Downloader Setup"
-VIAddVersionKey "FileVersion" "3.0.2"
+VIAddVersionKey "FileVersion" "3.0.3"
 VIAddVersionKey "LegalCopyright" "by BuBLiK"
 !define MUI_ICON "app.ico"
 !define MUI_UNICON "app.ico"
@@ -57,7 +57,23 @@ Section
   GetTempFileName $R2 "$INSTDIR"
   ClearErrors
   File /oname=$R2 "dist\TwitchDownloader.exe"
-  IfErrors replace_failed
+  IfErrors extract_failed
+  ; Wait for the initiating app only. PyInstaller's parent may hold the
+  ; executable a little longer, so keep the file replacement retry loop.
+  ${If} $UpdateMode == 1
+    ${GetParameters} $R0
+    ClearErrors
+    ${GetOptions} $R0 "/WAITPID=" $R1
+    ${IfNot} ${Errors}
+      System::Call 'kernel32::OpenProcess(i 0x00100000, i 0, i R1) p.r5'
+      ${If} $5 != 0
+        System::Call 'kernel32::WaitForSingleObject(p r5, i 30000) i.r6'
+        System::Call 'kernel32::CloseHandle(p r5)'
+      ${EndIf}
+    ${EndIf}
+    ClearErrors
+  ${EndIf}
+begin_replace:
   StrCpy $R3 0
 retry_replace:
   System::Call 'kernel32::MoveFileExW(w R2, w "$INSTDIR\TwitchDownloader.exe", i 9) i.r4'
@@ -66,8 +82,12 @@ retry_replace:
   Sleep 250
   IntCmp $R3 100 replace_failed retry_replace replace_failed
 replace_failed:
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Close Twitch Downloader, including its tray icon, then click Retry. Your existing installation has not been replaced." IDRETRY begin_replace
+  Goto cleanup_failed
+extract_failed:
+  MessageBox MB_ICONSTOP "Could not extract Twitch Downloader. Check free disk space and permissions."
+cleanup_failed:
   Delete "$R2"
-  MessageBox MB_ICONSTOP "Could not replace Twitch Downloader. Close any other running copies and try again."
   SetErrorLevel 1
   Abort
 replaced:
@@ -90,7 +110,7 @@ replaced:
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Twitch Downloader"
   WriteRegStr HKCU "${KEY}" "Publisher" "BuBLiK"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "3.0.2"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "3.0.3"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\TwitchDownloader.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   ${If} $UpdateMode == 1

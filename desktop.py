@@ -1546,7 +1546,7 @@ class Studio(QMainWindow):
         self.show_favs()
 
     def check(self, manual=True):
-        if self.checking or self.updating:
+        if self.checking or self.updating or self.exiting:
             return
         self.checking = True
         self.update_btn.setEnabled(False)
@@ -1615,6 +1615,11 @@ class Studio(QMainWindow):
         def install(path):
             if self.stop.is_set():
                 return failed(None)
+            # A completed installer download must never be treated as a job
+            # that needs confirmation or can be minimized into the tray.
+            self.updating = False
+            self.stop_btn.hide()
+            self.activity.setText(tr("Установка обновления…"))
             try:
                 updater.install(path)
             except Exception as e:
@@ -1677,10 +1682,18 @@ class Studio(QMainWindow):
         self.exit_now()
 
     def exit_now(self):
+        # Only called after jobs have completed or cancellation has finished.
+        # quit() sends another close event, which can reopen a modal dialog.
+        self.exiting = True
+        self.watch.stop()
+        self.timer.stop()
+        self.frame_timer.stop()
+        self.countdown.stop()
         self.save()
         self.tray.hide()
         self.player.stop()
-        QApplication.quit()
+        self.hide()
+        QApplication.exit(0)
 
     def translate(self, i):
         if i != lang.language:
@@ -1804,4 +1817,7 @@ if __name__ == "__main__":
         sys.exit(0)
     studio = Studio()
     studio.show()
-    sys.exit(app.exec())
+    try:
+        sys.exit(app.exec())
+    finally:
+        instance.unlock()
