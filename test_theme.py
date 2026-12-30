@@ -1,4 +1,5 @@
 """Reproduce the 3.0.0 layout regression with a decoded HD frame."""
+
 import os
 import subprocess
 import tempfile
@@ -13,9 +14,25 @@ with tempfile.TemporaryDirectory() as d:
     import desktop as ui
 
     path = Path(d) / "preview.mp4"
-    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i",
-                    "color=purple:size=1920x1080:rate=12", "-t", "5",
-                    "-c:v", "libx264", "-preset", "ultrafast", str(path)], check=True)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=purple:size=1920x1080:rate=12",
+            "-t",
+            "5",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            str(path),
+        ],
+        check=True,
+    )
     app = ui.QApplication([])
     app.setStyle("Fusion")
     w = ui.Studio()

@@ -6,6 +6,7 @@ import json
 import shutil
 import threading
 import uuid
+import workfiles
 import subprocess
 from pathlib import Path
 from datetime import datetime
@@ -332,6 +333,9 @@ class Studio(QMainWindow):
             page.setSpacing(10)
             self.pages.append(page)
         self.settings_page()
+        self.tabs.currentChanged.connect(
+            lambda i: self.refresh_temp() if i == 4 else None
+        )
         self.download_page()
         self.list_pages()
         self.favorites_page()
@@ -477,9 +481,66 @@ class Studio(QMainWindow):
         self.hide_on_close = self.toggle("Сворачивать в трей при закрытии")
         for widget in [self.detect, self.notifications, self.hide_on_close]:
             layout.addWidget(widget)
+        self.temp_size = QLabel("…")
+        self.temp_clear = self.button("Очистить временные файлы", self.clear_temp)
+        self.temp_clear.setEnabled(False)
+        self.temp_check = self.button("Обновить размер", self.refresh_temp)
+        self.temp_running = False
+        layout.addWidget(
+            box(
+                self.label("Временные файлы"),
+                self.temp_size,
+                None,
+                self.temp_check,
+                self.temp_clear,
+            )
+        )
         self.update_btn = self.button("Проверить обновления", self.check, True)
         layout.addWidget(box(self.update_btn, None))
         page.addStretch()
+
+    def refresh_temp(self, remove=False):
+        if self.temp_running:
+            return
+        self.temp_running = True
+        self.temp_clear.setEnabled(False)
+        self.temp_check.setEnabled(False)
+        self.temp_size.setText("…")
+
+        def result(data):
+            self.temp_running = False
+            self.temp_check.setEnabled(True)
+            if isinstance(data, Exception):
+                self.temp_size.setText("—")
+                self.error(data)
+                return
+            amount, count, skipped = data
+            value = f"{amount:,} B" if amount < 100000 else size(amount)
+            note = f"   {tr('Пропущено')}: {skipped}" if skipped else ""
+            if remove:
+                self.activity.setText(tr("Освобождено") + "  " + value + note)
+                self.refresh_temp()
+            else:
+                self.temp_size.setText(value + note)
+                self.temp_clear.setEnabled(count > 0)
+
+        self.async_call(lambda: workfiles.scan(remove), result, result)
+
+    def clear_temp(self):
+        question = tr(
+            "Удалить неиспользуемые временные файлы? Активные загрузки и сохранённые видео останутся."
+        )
+        if (
+            QMessageBox.question(
+                self,
+                tr("Временные файлы"),
+                question,
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            == QMessageBox.Yes
+        ):
+            self.refresh_temp(True)
 
     def speed(self, value):
         media.limit.rate = value * 1e6
@@ -609,6 +670,10 @@ class Studio(QMainWindow):
         r.addWidget(self.cliptable, 1)
         self.merge = self.toggle("Склеить в один MP4")
         r.addWidget(self.merge)
+        self.only_merged = self.toggle("Сохранить только склеенное видео")
+        self.only_merged.toggled.connect(self.choose_only_merged)
+        self.merge.toggled.connect(self.choose_merge)
+        r.addWidget(self.only_merged)
         self.summary = QLabel()
         self.summary.setObjectName("soft")
         self.summary.setWordWrap(True)
@@ -778,7 +843,25 @@ class Studio(QMainWindow):
         self.stack.setCurrentIndex(0)
         self.estimate()
 
+    def choose_only_merged(self, checked):
+        if checked:
+            self.merge.setChecked(True)
+
+    def choose_merge(self, checked):
+        if not checked:
+            self.only_merged.setChecked(False)
+
+    def merge_options(self):
+        allowed = (
+            self.form.currentIndex() == 0
+            and self.mode.currentIndex() == 1
+            and len(self.ranges) >= 2
+        )
+        self.merge.setEnabled(allowed)
+        self.only_merged.setEnabled(allowed)
+
     def mode_changed(self, index):
+        self.merge_options()
         if index in (2, 3):
             self.preference("live_mode", index)
         if index != 1:
@@ -787,7 +870,7 @@ class Studio(QMainWindow):
         self.estimate()
 
     def format_changed(self, index):
-        self.merge.setEnabled(index == 0)
+        self.merge_options()
         self.preference("format", index)
         self.estimate()
 
@@ -957,6 +1040,7 @@ class Studio(QMainWindow):
         self.draw_ranges()
 
     def draw_ranges(self):
+        self.merge_options()
         self.line.ranges = self.ranges
         self.line.update()
         fill(
@@ -1063,12 +1147,21 @@ class Studio(QMainWindow):
                 pairs,
                 mode == 3,
                 self.merge.isChecked() and fmt == "MP4" and len(pairs) > 1,
+                only_merged=self.only_merged.isChecked(),
             )
         except Exception as e:
             self.warn(e)
 
     def push(
-        self, url, title, fmt="MP4", pairs=None, rewind=False, merge=False, auto=False
+        self,
+        url,
+        title,
+        fmt="MP4",
+        pairs=None,
+        rewind=False,
+        merge=False,
+        auto=False,
+        only_merged=False,
     ):
         if self.countdown.isActive():
             self.shutdown.setChecked(False)
@@ -1082,6 +1175,7 @@ class Studio(QMainWindow):
                 ranges=pairs or [],
                 rewind=rewind,
                 merge=merge,
+                only_merged=merge and only_merged,
                 folder=self.folder.text().strip() or str(Path.home() / "Downloads"),
                 quality=self.conf.get("quality", ""),
                 parallel=self.parallel.value(),
@@ -1620,7 +1714,7 @@ class Studio(QMainWindow):
             combo.addItems(items)
             combo.setCurrentIndex(index)
             combo.blockSignals(False)
-        self.merge.setEnabled(self.form.currentIndex() == 0)
+        self.merge_options()
         self.show_action.setText(tr("Открыть"))
         self.quit_action.setText(tr("Выйти"))
         self.set_a.setToolTip(tr("Взять время с плеера"))

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
-import tempfile
+import workfiles
 from urllib.request import Request, urlopen
 
 from features import REPO, VERSION, version_tuple
@@ -40,7 +40,7 @@ def fetch_installer(tag, progress, cancelled):
     cache = Path(os.environ["LOCALAPPDATA"]) / "TwitchDownloader" / "updates"
     cache.mkdir(parents=True, exist_ok=True)
     target = cache / name
-    with tempfile.TemporaryDirectory(dir=cache) as tmp:
+    with workfiles.workspace(dir=cache) as tmp:
         part = Path(tmp) / "setup.part"
         checksum = hashlib.sha256()
         count = 0

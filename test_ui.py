@@ -17,6 +17,15 @@ with tempfile.TemporaryDirectory() as d:
     assert (
         w.tabs.count() == 5 and not w.shutdown.isChecked() and not w.detect.isChecked()
     )
+    with patch.object(ui.workfiles,"scan",return_value=(2048,1,0)) as scan:
+        w.tabs.setCurrentIndex(4)
+        for _ in range(60):
+            app.processEvents()
+            if not w.temp_running:break
+            time.sleep(.01)
+        assert w.temp_clear.isEnabled() and "2,048" in w.temp_size.text(),w.activity.text()
+        scan.assert_called_once_with(False)
+        w.tabs.setCurrentIndex(0)
     for i, name in enumerate(ui.lang.NAMES):
         w.languages.setCurrentIndex(i)
         w.theme()
@@ -50,7 +59,16 @@ with tempfile.TemporaryDirectory() as d:
         w.step(1)
         seek.assert_called_once_with(61 / 60)
     with patch.object(w, "pump"):
+        assert w.only_merged.isEnabled()
+        w.only_merged.setChecked(True)
+        assert w.merge.isChecked()
         w.enqueue()
+        assert w.jobs[0]["only_merged"]
+        w.merge.setChecked(False)
+        assert not w.only_merged.isChecked()
+        w.form.setCurrentIndex(1)
+        assert not w.only_merged.isEnabled()
+        w.form.setCurrentIndex(0)
         assert len(w.jobs) == 1
         w.favorites["tester"] = {"live": True, "vod": True}
         w.found("tester", (None, None, [dict(id="100", title="Existing")]))

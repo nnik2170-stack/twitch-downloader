@@ -7,7 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
+import workfiles
 import time
 from urllib.request import urlopen
 import zipfile
@@ -55,7 +55,7 @@ def ffmpeg_folder(report=print, stopped=lambda: False):
             if stopped():
                 raise InterruptedError()
             report(tr("Загрузка FFmpeg и FFprobe") + f" ({attempt + 1}/3)…")
-            with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+            with workfiles.workspace(dir=CACHE) as tmp:
                 stage = Path(tmp)
                 archive = stage / "ffmpeg.zip"
                 checksum = stage / "sha256"
@@ -89,7 +89,7 @@ def prepare(report=print, stopped=lambda: False):
     if not exe.is_file() or not works([exe, "--version"]):
         report(tr("Установка yt-dlp…"))
         url = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/"
-        with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+        with workfiles.workspace(dir=CACHE) as tmp:
             candidate = Path(tmp) / exe.name
             sums = Path(tmp) / "SHA2-256SUMS"
             fetch(url + sums.name, sums, report, stopped)

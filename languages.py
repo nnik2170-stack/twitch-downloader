@@ -169,3 +169,20 @@ Save|Сохранить|Speichern|保存|保存
     values = row.split("|")
     assert len(values) == 5
     labels[values[1]] = values
+
+labels["Сохранить только склеенное видео"] = [
+    "Save only the merged video",
+    "Сохранить только склеенное видео",
+    "Nur das zusammengefügte Video speichern",
+    "仅保存合并后的视频",
+    "結合した動画のみ保存",
+]
+
+for row in """Temporary files|Временные файлы|Temporäre Dateien|临时文件|一時ファイル
+Clear temporary files|Очистить временные файлы|Temporäre Dateien löschen|清理临时文件|一時ファイルを削除
+Refresh|Обновить размер|Aktualisieren|刷新|再読み込み
+Remove unused temporary files? Active downloads and saved videos will be kept.|Удалить неиспользуемые временные файлы? Активные загрузки и сохранённые видео останутся.|Ungenutzte temporäre Dateien löschen? Laufende Downloads und gespeicherte Videos bleiben erhalten.|清理闲置临时文件？正在下载的文件和已保存的视频将保留。|未使用の一時ファイルを削除しますか？ダウンロード中のファイルと保存済み動画は残ります。
+Freed|Освобождено|Freigegeben|已释放|解放済み
+Skipped|Пропущено|Übersprungen|已跳过|スキップ""".splitlines():
+    values = row.split("|")
+    labels[values[1]] = values

@@ -4,7 +4,8 @@ import json
 import re
 import shutil
 import subprocess
-import tempfile
+import workfiles
+import os
 import threading
 import time
 from pathlib import Path
@@ -311,7 +312,9 @@ def run(job, stop, report, info=None):
     def halted():
         return failed.is_set() or stop()
 
-    with tempfile.TemporaryDirectory(dir=dest) as tmp:
+    merge = job["merge"] and len(ranges) > 1 and fmt == "MP4"
+    only_merged = merge and job.get("only_merged", False)
+    with workfiles.workspace(dir=dest) as tmp:
         base = Path(tmp)
 
         def one(item):
@@ -324,7 +327,11 @@ def run(job, stop, report, info=None):
             filename = f"{i + 1:02d}" + (
                 " " + stamp(pair[0]).replace(":", "-") if pair else " " + stem[:35]
             )
-            out = dest / (filename + "." + fmt.lower())
+            out = (
+                (base / f"{i}.mp4")
+                if only_merged
+                else dest / (filename + "." + fmt.lower())
+            )
             part = local / ("out." + fmt.lower())
             if fmt in ("JSON", "MOV"):
                 if not source.vod(url) or not length:
@@ -432,43 +439,43 @@ def run(job, stop, report, info=None):
                 failed.set()
                 raise
         outputs = [future.result() for future in futures]
-        if job["merge"] and len(outputs) > 1 and fmt == "MP4":
-            for i, file in enumerate(outputs):
-                file.replace(base / f"{i}.mp4")
+        if merge:
+            if not only_merged:
+                for i, file in enumerate(outputs):
+                    try:
+                        os.link(file, base / f"{i}.mp4")
+                    except OSError:
+                        shutil.copyfile(file, base / f"{i}.mp4")
             (base / "list.txt").write_text(
                 "".join(f"file '{i}.mp4'\n" for i in range(len(outputs)))
             )
-            try:
-                encode(
-                    [
-                        "-f",
-                        "concat",
-                        "-safe",
-                        "1",
-                        "-i",
-                        "list.txt",
-                        "-c",
-                        "copy",
-                        "-movflags",
-                        "+faststart",
-                        "joined.mp4",
-                    ],
-                    base,
-                    stop,
-                    lambda n: report(90 + n * 10, "MP4"),
-                    total,
-                )
-                (base / "joined.mp4").replace(dest / "Merged.mp4")
-            finally:
-                for i, file in enumerate(outputs):
-                    (base / f"{i}.mp4").replace(file)
+            encode(
+                [
+                    "-f",
+                    "concat",
+                    "-safe",
+                    "1",
+                    "-i",
+                    "list.txt",
+                    "-c",
+                    "copy",
+                    "-movflags",
+                    "+faststart",
+                    "joined.mp4",
+                ],
+                base,
+                stop,
+                lambda n: report(90 + n * 10, "MP4"),
+                total,
+            )
+            (base / "joined.mp4").replace(dest / "Merged.mp4")
     return str(dest)
 
 
 def frame_at(f, second, duration, stop):
     """Decode a paused frame from the nearest HLS fragment, even if Qt seeks to a keyframe."""
     second = max(0, min(second, duration - 1 / (f.get("fps") or 30)))
-    with tempfile.TemporaryDirectory() as d:
+    with workfiles.workspace() as d:
         path = Path(d) / "frame.bin"
         if "m3u8" in f.get("protocol", ""):
             offset = capture(

@@ -1,14 +1,18 @@
-# Twitch Downloader 3.0.1 for Windows
+# Twitch Downloader 3.0.2 for Windows
 
-## Hotfix
+## Merged export, temporary files and layout fix
 
-Switching between light and dark themes with a video loaded now keeps the preview, timeline and export controls in place. The range list uses extra vertical space. In version 3.0.0, open **Settings → Check for updates → Update**.
+**Settings → Clear temporary files** shows how much unused workspace data is available to remove. Refresh the size and confirm to clean up after an interrupted export. Only inactive workspaces tracked by version 3.0.2 or newer are eligible. Videos, preferences, history, media tools and active downloads are preserved.
+
+Choose **Save only the merged video** to keep just **Merged.mp4**. This option automatically enables merging when two or more MP4 ranges are selected. Individual segments are processed in temporary storage and cleaned up after export. Existing videos are left untouched.
+
+Switching between light and dark themes with a video loaded now keeps the preview, timeline and export controls in place. The range list uses extra vertical space. To update from an earlier 3.0 release, open **Settings → Check for updates → Update**.
 
 Preview Twitch videos, mark several highlights and export them as separate clips or a single MP4. The new interface includes **Download**, **Queue**, **History**, **Favorites** and **Settings**. English, Russian, German, Simplified Chinese and Japanese are available.
 
 ## Install or update
 
-On Windows 10 or 11 x64, run **TwitchDownloader-3.0.1-Setup.exe**. If you have 2.4.0, choose **Check for updates → Update**. The first video lookup downloads missing media tools. The installer is unsigned.
+On Windows 10 or 11 x64, run **TwitchDownloader-3.0.2-Setup.exe**. If you have 2.4.0, choose **Check for updates → Update**. The first video lookup downloads missing media tools. The installer is unsigned.
 
 ## Make a highlight reel
 

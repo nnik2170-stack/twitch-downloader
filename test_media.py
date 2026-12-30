@@ -96,6 +96,11 @@ def test(root):
     assert media.frame_at(info["choices"]["180p"], 1.5, 8, lambda: False).startswith(
         b"\x89PNG"
     )
+    job.update(id="joined", only_merged=True)
+    joined = run()
+    assert list(joined.iterdir()) == [joined / "Merged.mp4"]
+    assert abs(float(probe(joined / "Merged.mp4")["format"]["duration"]) - 3) < 0.1
+    assert len(list(dest.glob("*.mp4"))) == 3
     job.update(merge=False, ranges=[[0.5, 2]])
     for fmt in ["MP3", "M4A", "WAV"]:
         job.update(id=fmt, format=fmt)

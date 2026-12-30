@@ -29,6 +29,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Media tests failed' }
       - name: Test languages and package windowed executable
         run: |
+          python -X utf8 test_workfiles.py
+          if ($LASTEXITCODE) { throw "Workspace cleanup test failed" }
           python -X utf8 test_update.py
           if ($LASTEXITCODE) { throw "Update tests failed" }
           python -X utf8 test_theme.py
@@ -50,11 +52,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $exe = 'TwitchDownloader-3.0.1-Setup.exe'
+          $exe = 'TwitchDownloader-3.0.2-Setup.exe'
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
           "$hash  $exe" | Set-Content SHA256SUMS.txt -Encoding ascii
-          gh release create v3.0.1 $exe SHA256SUMS.txt --target $env:GITHUB_SHA --title 'Twitch Downloader 3.0.1 for Windows' --notes-file README.md
+          gh release create v3.0.2 $exe SHA256SUMS.txt --target $env:GITHUB_SHA --title 'Twitch Downloader 3.0.2 for Windows' --notes-file README.md
           if ($LASTEXITCODE) { throw 'Release failed' }
-          gh release download v3.0.1 -p $exe -D check
+          gh release download v3.0.2 -p $exe -D check
           if ((Get-FileHash "check\$exe").Hash -ne $hash) { throw 'Asset mismatch' }
-          gh release view v3.0.1 --json url,isDraft,assets
+          gh release view v3.0.2 --json url,isDraft,assets
