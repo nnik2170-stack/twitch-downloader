@@ -39,9 +39,18 @@ with tempfile.TemporaryDirectory() as d:
                 assert str(app.style.lookup("Language.TCombobox", key, state)) == str(expected)
         assert str(root.tk.call(f"{popup}.f.l", "cget", "-background")) == ("#222231" if dark else "#ffffff")
     assert not app.update_btn.bind("<Control-ButtonPress-1>")
-    with patch.object(gui.messagebox, "askyesno", return_value=False) as prompt:
+    with patch.object(app, "offer_update") as prompt:
         app.notify("v" + gui.ft.VERSION, False)
         assert not prompt.called
         app.notify("v9.0.0", False)
         prompt.assert_called_once()
+        app.set_busy(True)
+        app.notify("v9.0.0", False)
+        assert app.pending_release == "v9.0.0" and prompt.call_count == 1
+        app.set_busy(False)
+    app.offer_update("v9.0.0")
+    root.update_idletasks()
+    dialog = root.grab_current()
+    assert dialog and dialog.title() == lang.tr("Доступно обновление")
+    dialog.destroy()
     root.destroy()

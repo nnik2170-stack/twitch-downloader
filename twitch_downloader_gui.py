@@ -1,3 +1,4 @@
+import updater
 import features as ft
 import languages as lang
 from languages import tr
@@ -170,7 +171,8 @@ class TwitchDownloaderGUI:
         ttk.Label(info, textvariable=self.status, style="Hint.TLabel").pack(side="right")
         bottom = ttk.Frame(main)
         bottom.pack(side="bottom", fill="x", pady=(8,0))
-        self.checking = False
+        self.checking = self.updating = False
+        self.pending_release = None
         self.update_btn = ttk.Button(bottom, command=lambda: self.updates(True))
         self.update_btn.pack(side="left")
         ttk.Label(bottom, text="v" + ft.VERSION + "    by BuBLiK", font=("Segoe UI", 8), style="Hint.TLabel").pack(side="right")
@@ -207,6 +209,7 @@ class TwitchDownloaderGUI:
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(70, self.poll)
         root.after(900, self.updates)
+        root.after(6000, updater.cleanup)
 
     def change_language(self, event=None):
         status = next((k for k,v in lang.labels.items() if v[lang.language] == self.status.get()), None)
@@ -358,7 +361,7 @@ class TwitchDownloaderGUI:
             messagebox.showerror(tr("Не удалось открыть папку."), str(exc))
 
     def updates(self, manual=False):
-        if self.checking or self.closing:
+        if self.checking or self.closing or self.updating:
             return
         self.checking = True
         self.update_btn.configure(text=tr("Проверка…"), state="disabled")
@@ -373,21 +376,65 @@ class TwitchDownloaderGUI:
     def notify(self, tag, manual):
         self.checking = False
         title = tr("Проверить обновления")
-        self.update_btn.configure(text=title, state="normal")
+        self.update_btn.configure(text=title, state="disabled" if self.busy else "normal")
         current = ft.VERSION
         if not tag:
             if manual:
                 messagebox.showwarning(title, tr("Не удалось проверить GitHub. Повторите позже."))
         elif ft.version_tuple(tag) > ft.version_tuple(current):
-            title = tr("Доступно обновление")
-            text = f"Twitch Downloader   {current} → {tag}"
-            if messagebox.askyesno(title, text + "\n\n" + tr("Открыть страницу релиза?")):
-                try:
-                    os.startfile(ft.RELEASES + tag)
-                except OSError:
-                    self.write(ft.RELEASES + tag)
+            if self.busy:
+                self.pending_release = tag
+            else:
+                self.offer_update(tag)
         elif manual:
             messagebox.showinfo(title, tr("Новых версий нет.") + f"  ({current})")
+
+    def offer_update(self, tag):
+        if self.closing or self.busy:
+            return
+        window = tk.Toplevel(self.root)
+        window.title(tr("Доступно обновление"))
+        window.transient(self.root)
+        window.resizable(False, False)
+        panel = ttk.Frame(window, padding=22)
+        panel.pack(fill="both", expand=True)
+        ttk.Label(panel, text=tr("Доступно обновление"), font=("Segoe UI", 15, "bold")).pack(anchor="w")
+        ttk.Label(panel, text=f"Twitch Downloader   {ft.VERSION}  →  {tag}", style="Bold.TLabel").pack(anchor="w", pady=10)
+        ttk.Label(panel, wraplength=410, text=tr("Программа скачает обновление, установит его и перезапустится.")).pack(anchor="w")
+        buttons = ttk.Frame(panel)
+        buttons.pack(fill="x", pady=(18,0))
+        def accept():
+            window.destroy()
+            self.start_update(tag)
+        ttk.Button(buttons, text=tr("Обновить"), style="Primary.TButton", command=accept).pack(side="right")
+        ttk.Button(buttons, text=tr("Позже"), command=window.destroy).pack(side="right", padx=10)
+        window.bind("<Escape>", lambda event: window.destroy())
+        window.update_idletasks()
+        x = self.root.winfo_rootx() + (self.root.winfo_width()-window.winfo_reqwidth())//2
+        y = self.root.winfo_rooty() + (self.root.winfo_height()-window.winfo_reqheight())//2
+        window.geometry(f"+{max(0,x)}+{max(0,y)}")
+        window.grab_set()
+        window.focus_set()
+
+    def start_update(self, tag):
+        if self.busy or self.closing:
+            return
+        self.stop.clear()
+        self.updating = True
+        self.set_busy(True)
+        self.status.set(tr("Загрузка обновления…"))
+        self.write(self.status.get() + " " + tag)
+        self.metric.configure(text="0%")
+        self.progress.configure(value=0, mode="determinate")
+        def fetch():
+            try:
+                path = updater.fetch_installer(tag, lambda n: self.messages.put(("update_progress", n)), self.stop.is_set)
+                self.messages.put(("installer", path))
+            except updater.InvalidPackage:
+                self.messages.put(("update_error", tr("Установщик не прошёл проверку. Установка отменена.")))
+            except Exception:
+                self.messages.put(("update_error", tr("Не удалось обновить программу. Повторите позже.")))
+        threading.Thread(target=fetch, daemon=True).start()
 
     def meters(self, data):
         percent, rate, mbps, left, finishing = data
@@ -426,6 +473,7 @@ class TwitchDownloaderGUI:
 
     def set_busy(self, busy):
         self.busy = busy
+        self.update_btn.configure(state="disabled" if busy or self.checking else "normal")
         self.selector.configure(state="disabled" if busy else "readonly")
         for widget in self.inputs + [self.go]:
             widget.configure(state="disabled" if busy else "normal")
@@ -499,6 +547,38 @@ class TwitchDownloaderGUI:
                 done, text = self.messages.get_nowait()
             except queue.Empty:
                 break
+            if done == "update_progress":
+                if not self.stop.is_set():
+                    self.progress["value"] = text
+                    self.metric.configure(text=f"{text:.0f}%")
+                    if text >= 100:
+                        self.status.set(tr("Проверка обновления…"))
+                continue
+            if done in ("installer", "update_error"):
+                if self.closing:
+                    self.root.destroy()
+                    return
+                if self.stop.is_set():
+                    text = tr("Остановлено")
+                elif done == "installer":
+                    try:
+                        self.status.set(tr("Установка обновления…"))
+                        self.root.update_idletasks()
+                        updater.install(text)
+                    except OSError:
+                        text = tr("Не удалось обновить программу. Повторите позже.")
+                    else:
+                        self.root.destroy()
+                        return
+                self.updating = False
+                self.set_busy(False)
+                self.metric.configure(text="")
+                self.progress["value"] = 0
+                self.status.set(tr("Готов к работе"))
+                self.write(text)
+                if not self.stop.is_set():
+                    messagebox.showerror("Twitch Downloader", text)
+                continue
             if done == "release":
                 self.notify(*text)
                 continue
@@ -527,6 +607,9 @@ class TwitchDownloaderGUI:
                     text = tr("Остановлено")
                 self.status.set(text)
                 self.set_busy(False)
+                if self.pending_release:
+                    tag, self.pending_release = self.pending_release, None
+                    self.offer_update(tag)
             self.write(text)
         self.root.after(70, self.poll)
 

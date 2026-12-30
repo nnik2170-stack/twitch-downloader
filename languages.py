@@ -71,7 +71,6 @@ for row in """Open folder|Открыть папку|Ordner öffnen|打开文件�
 Check for updates|Проверить обновления|Nach Updates suchen|检查更新|更新を確認
 Checking…|Проверка…|Suche läuft…|正在检查…|確認中…
 Update available|Доступно обновление|Update verfügbar|有可用更新|更新があります
-Open release page?|Открыть страницу релиза?|Release-Seite öffnen?|打开发行页面？|リリースページを開きますか？
 No newer release found.|Новых версий нет.|Keine neuere Version verfügbar.|没有新版本。|新しいバージョンはありません。
 Could not check GitHub. Try again later.|Не удалось проверить GitHub. Повторите позже.|GitHub ist nicht erreichbar. Bitte später erneut versuchen.|无法检查 GitHub，请稍后重试。|GitHub に接続できません。後でもう一度お試しください。
 Checking VOD length…|Проверка длительности VOD…|VOD-Länge wird geprüft…|正在检查录像时长…|動画の長さを確認中…
@@ -81,6 +80,18 @@ Speed|Скорость|Tempo|速度|速度
 Time left|Осталось|Restzeit|剩余时间|残り時間
 Finalizing MP4…|Сохранение MP4…|MP4 wird gespeichert…|正在保存 MP4…|MP4 を保存中…
 Could not open folder.|Не удалось открыть папку.|Ordner konnte nicht geöffnet werden.|无法打开文件夹。|フォルダーを開けません。""".splitlines():
+    values = row.split('|')
+    assert len(values)==5
+    labels[values[1]] = values
+
+for row in """Update|Обновить|Aktualisieren|更新|更新する
+Later|Позже|Später|稍后|後で
+The app will download the update, install it and restart.|Программа скачает обновление, установит его и перезапустится.|Die App lädt das Update herunter, installiert es und startet neu.|应用将下载并安装更新，然后重新启动。|更新をダウンロードしてインストールし、アプリを再起動します。
+Downloading update…|Загрузка обновления…|Update wird heruntergeladen…|正在下载更新…|更新をダウンロード中…
+Verifying update…|Проверка обновления…|Update wird geprüft…|正在验证更新…|更新を検証中…
+Installing update…|Установка обновления…|Update wird installiert…|正在安装更新…|更新をインストール中…
+Update failed. Try again later.|Не удалось обновить программу. Повторите позже.|Update fehlgeschlagen. Bitte später erneut versuchen.|更新失败，请稍后重试。|更新できませんでした。後でもう一度お試しください。
+The installer failed verification. Installation cancelled.|Установщик не прошёл проверку. Установка отменена.|Prüfung fehlgeschlagen. Installation abgebrochen.|安装程序验证失败，已取消安装。|インストーラーの検証に失敗したため、インストールを中止しました。""".splitlines():
     values = row.split('|')
     assert len(values)==5
     labels[values[1]] = values

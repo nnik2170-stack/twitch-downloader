@@ -1,17 +1,19 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "Twitch Downloader 2.3.1"
-OutFile "TwitchDownloader-2.3.1-Setup.exe"
+!include "FileFunc.nsh"
+Var UpdateMode
+Name "Twitch Downloader 2.4.0"
+OutFile "TwitchDownloader-2.4.0-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Twitch Downloader"
 Icon "app.ico"
 UninstallIcon "app.ico"
-VIProductVersion "2.3.1.0"
+VIProductVersion "2.4.0.0"
 VIAddVersionKey "ProductName" "Twitch Downloader"
 VIAddVersionKey "CompanyName" "BuBLiK"
 VIAddVersionKey "FileDescription" "Twitch Downloader Setup"
-VIAddVersionKey "FileVersion" "2.3.1"
+VIAddVersionKey "FileVersion" "2.4.0"
 VIAddVersionKey "LegalCopyright" "by BuBLiK"
 !define MUI_ICON "app.ico"
 !define MUI_UNICON "app.ico"
@@ -34,6 +36,14 @@ Function .onInit
     MessageBox MB_OK "Windows x64 is required."
     Abort
   ${EndIf}
+  StrCpy $UpdateMode 0
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/UPDATE" $R1
+  ${IfNot} ${Errors}
+    StrCpy $UpdateMode 1
+  ${EndIf}
+  ClearErrors
   StrCpy $LANGUAGE 1033
   ${IfNot} ${Silent}
   !insertmacro MUI_LANGDLL_DISPLAY
@@ -44,7 +54,23 @@ Function Launch
 FunctionEnd
 Section
   SetOutPath "$INSTDIR"
-  File "dist\TwitchDownloader.exe"
+  GetTempFileName $R2 "$INSTDIR"
+  ClearErrors
+  File /oname=$R2 "dist\TwitchDownloader.exe"
+  IfErrors replace_failed
+  StrCpy $R3 0
+retry_replace:
+  System::Call 'kernel32::MoveFileExW(w R2, w "$INSTDIR\TwitchDownloader.exe", i 9) i.r4'
+  StrCmp $4 1 replaced
+  IntOp $R3 $R3 + 1
+  Sleep 250
+  IntCmp $R3 100 replace_failed retry_replace replace_failed
+replace_failed:
+  Delete "$R2"
+  MessageBox MB_ICONSTOP "Could not replace Twitch Downloader. Close any other running copies and try again."
+  SetErrorLevel 1
+  Abort
+replaced:
   File "README.md"
   ClearErrors
   WriteUninstaller "$INSTDIR\Uninstall.exe"
@@ -64,9 +90,17 @@ Section
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Twitch Downloader"
   WriteRegStr HKCU "${KEY}" "Publisher" "BuBLiK"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.3.1"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.4.0"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\TwitchDownloader.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+  ${If} $UpdateMode == 1
+    ClearErrors
+    Exec '"$INSTDIR\TwitchDownloader.exe"'
+    IfErrors 0 done
+    MessageBox MB_ICONSTOP "Update installed. Open Twitch Downloader from the Start menu."
+    SetErrorLevel 1
+    Abort
+  ${EndIf}
   Goto done
 failed:
   MessageBox MB_ICONSTOP "Could not install the uninstaller or shortcuts. Close Twitch Downloader and retry." /SD IDOK

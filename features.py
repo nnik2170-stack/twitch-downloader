@@ -3,9 +3,8 @@ import re
 from urllib.request import Request, urlopen
 from languages import tr
 
-VERSION = "2.3.1"
+VERSION = "2.4.0"
 REPO = "nnik2170-stack/twitch-downloader"
-RELEASES = "https://github.com/" + REPO + "/releases/tag/"
 
 
 def version_tuple(tag):
