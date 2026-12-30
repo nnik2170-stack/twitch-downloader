@@ -8,14 +8,17 @@ try:
 except (ValueError, OSError):
     language = 0
 
+
 def select(index):
     global language
     language = index
     FILE.parent.mkdir(parents=True, exist_ok=True)
     FILE.write_text(NAMES[index], encoding="utf-8")
 
+
 def tr(key):
     return labels[key][language]
+
 
 labels = {}
 for row in """VOD & clips|VOD и клипы|VOD & Clips|录像和剪辑|アーカイブ・クリップ
@@ -63,8 +66,8 @@ Setup failed. Check your connection and try again.|Ошибка подготов
 Downloading FFmpeg and FFprobe|Загрузка FFmpeg и FFprobe|FFmpeg und FFprobe werden geladen|正在下载 FFmpeg 和 FFprobe|FFmpeg と FFprobe をダウンロード中
 Preparing Python…|Подготовка Python…|Python wird vorbereitet…|正在准备 Python…|Python を準備中…
 Installing yt-dlp…|Установка yt-dlp…|yt-dlp wird installiert…|正在安装 yt-dlp…|yt-dlp をインストール中…""".splitlines():
-    values = row.split('|')
-    assert len(values)==5
+    values = row.split("|")
+    assert len(values) == 5
     labels[values[1]] = values
 
 for row in """Open folder|Открыть папку|Ordner öffnen|打开文件夹|フォルダーを開く
@@ -80,8 +83,8 @@ Speed|Скорость|Tempo|速度|速度
 Time left|Осталось|Restzeit|剩余时间|残り時間
 Finalizing MP4…|Сохранение MP4…|MP4 wird gespeichert…|正在保存 MP4…|MP4 を保存中…
 Could not open folder.|Не удалось открыть папку.|Ordner konnte nicht geöffnet werden.|无法打开文件夹。|フォルダーを開けません。""".splitlines():
-    values = row.split('|')
-    assert len(values)==5
+    values = row.split("|")
+    assert len(values) == 5
     labels[values[1]] = values
 
 for row in """Update|Обновить|Aktualisieren|更新|更新する
@@ -92,6 +95,77 @@ Verifying update…|Проверка обновления…|Update wird geprüf
 Installing update…|Установка обновления…|Update wird installiert…|正在安装更新…|更新をインストール中…
 Update failed. Try again later.|Не удалось обновить программу. Повторите позже.|Update fehlgeschlagen. Bitte später erneut versuchen.|更新失败，请稍后重试。|更新できませんでした。後でもう一度お試しください。
 The installer failed verification. Installation cancelled.|Установщик не прошёл проверку. Установка отменена.|Prüfung fehlgeschlagen. Installation abgebrochen.|安装程序验证失败，已取消安装。|インストーラーの検証に失敗したため、インストールを中止しました。""".splitlines():
-    values = row.split('|')
-    assert len(values)==5
+    values = row.split("|")
+    assert len(values) == 5
+    labels[values[1]] = values
+
+for row in """Download|Загрузка|Download|下载|ダウンロード
+Queue|Очередь|Warteschlange|队列|キュー
+History|История|Verlauf|历史|履歴
+Favorites|Избранное|Favoriten|收藏|お気に入り
+Settings|Настройки|Einstellungen|设置|設定
+Load|Загрузить данные|Laden|读取|読み込む
+Preview|Предпросмотр|Vorschau|预览|プレビュー
+Quality|Качество|Qualität|画质|画質
+Best|Лучшее|Beste|最佳|最高
+Format|Формат|Format|格式|形式
+Category|Категория|Kategorie|分类|カテゴリー
+All chapters|Все главы|Alle Kapitel|全部章节|全チャプター
+Whole video|Всё видео|Ganzes Video|完整视频|動画全体
+Select ranges|Выбор фрагментов|Ausschnitte|选择片段|区間を選択
+Add range|Добавить интервал|Hinzufügen|添加片段|区間を追加
+Remove|Убрать|Entfernen|移除|削除
+Clear ranges|Очистить интервалы|Auswahl löschen|清空片段|区間をクリア
+Merge into one MP4|Склеить в один MP4|Als MP4 verbinden|合并为 MP4|MP4 に結合
+Add to queue|В очередь|Einreihen|加入队列|キューに追加
+Estimated size|Примерный размер|Geschätzte Größe|预计大小|推定サイズ
+Free space|Свободно|Frei|可用空间|空き容量
+Insufficient disk space|Недостаточно места|Nicht genug Speicherplatz|磁盘空间不足|空き容量不足
+Chat · JSON|Чат · JSON|Chat · JSON|聊天 · JSON|チャット · JSON
+Transparent chat · MOV|Чат с прозрачностью · MOV|Transparenter Chat · MOV|透明聊天 · MOV|透過チャット · MOV
+No chat messages available|Нет доступных сообщений|Keine Chatnachrichten verfügbar|没有可用消息|メッセージなし
+Video unavailable|Видео недоступно|Video nicht verfügbar|视频不可用|動画を取得できません
+Play|Смотреть|Abspielen|播放|再生
+Pause|Пауза|Pause|暂停|一時停止
+Frame|Кадр|Bild|帧|フレーム
+Use playhead|Взять время с плеера|Abspielposition verwenden|使用播放位置|再生位置を使用
+Status|Статус|Status|状态|状態
+Waiting|Ожидание|Warten|等待中|待機中
+Progress|Прогресс|Fortschritt|进度|進行状況
+Retry|Повторить|Wiederholen|重试|再試行
+Copy link|Скопировать ссылку|Link kopieren|复制链接|リンクをコピー
+Clear history|Очистить историю|Verlauf leeren|清空历史|履歴を消去
+Channel|Канал|Kanal|频道|チャンネル
+Record live streams|Записывать эфиры|Streams aufnehmen|录制直播|配信を録画
+Download new VODs|Скачивать новые VOD|Neue VODs laden|下载新录像|新着動画を保存
+Add or update|Добавить или изменить|Speichern|添加或更新|追加・更新
+Check now|Проверить сейчас|Jetzt prüfen|立即检查|今すぐ確認
+Every 2 minutes while the app runs. Existing VODs are skipped.|Проверка каждые 2 минуты, пока программа запущена. Старые VOD пропускаются.|Alle 2 Minuten bei geöffneter App. Vorhandene VODs werden übersprungen.|程序运行时每两分钟检查一次，跳过已有录像。|起動中は2分ごとに確認。既存の動画は対象外です。
+Language|Язык|Sprache|语言|言語
+Detect Twitch links copied to clipboard|Предлагать ссылки Twitch из буфера обмена|Twitch-Links aus Zwischenablage erkennen|检测剪贴板中的 Twitch 链接|クリップボードの Twitch リンクを検出
+Use copied link|Вставить ссылку из буфера|Kopierten Link verwenden|使用已复制的链接|コピーしたリンクを使用
+Desktop notifications|Уведомления Windows|Desktop-Benachrichtigungen|桌面通知|デスクトップ通知
+Minimize to tray on close|Сворачивать в трей при закрытии|Beim Schließen minimieren|关闭时最小化到托盘|閉じるときトレイに格納
+Shutdown after successful queue • this run only|Выключить ПК после успешной очереди • один раз|Nach erfolgreichem Abschluss herunterfahren • einmalig|队列成功完成后关机 • 仅本次|全件成功後にシャットダウン • 今回のみ
+Shut down in 60 seconds?|Выключить компьютер через 60 секунд?|In 60 Sekunden herunterfahren?|60 秒后关机？|60 秒後にシャットダウンしますか？
+Cancel|Отмена|Abbrechen|取消|キャンセル
+Limit · MB/s (0 = unlimited)|Лимит · МБ/с (0 = без ограничений)|Limit · MB/s (0 = unbegrenzt)|限速 · MB/s（0 不限）|速度制限 · MB/s（0 は無制限）
+Parallel ranges|Параллельные фрагменты|Parallele Ausschnitte|并行片段|同時処理数
+Show|Открыть|Anzeigen|显示|表示
+Quit|Выйти|Beenden|退出|終了
+Stop the current job and quit?|Остановить загрузку и выйти?|Auftrag stoppen und beenden?|停止任务并退出？|処理を停止して終了しますか？
+Load a Twitch link to begin|Вставьте ссылку Twitch для начала|Twitch-Link eingeben|粘贴 Twitch 链接|Twitch リンクを入力してください
+Live|Эфир|Live|直播|ライブ
+Date|Дата|Datum|日期|日付
+Title|Название|Titel|标题|タイトル
+Insert a VOD link for chat or segments.|Для чата или фрагментов нужна ссылка на VOD.|Für Chat oder Ausschnitte einen VOD-Link einfügen.|聊天或片段需要录像链接。|チャットや区間には動画リンクが必要です。
+Preview unavailable for this quality.|Предпросмотр недоступен для этого качества.|Keine Vorschau für diese Qualität.|此画质无法预览。|この画質ではプレビューできません。
+Drag to select a range. Click to seek.|Потяните мышью для выделения. Клик для перемотки.|Ziehen zum Auswählen. Klicken zum Springen.|拖动选择范围，单击跳转。|ドラッグで区間選択、クリックで移動。
+Monitoring|Наблюдение|Überwachung|监测中|監視中
+Select a row|Выберите строку|Zeile auswählen|请选择一行|行を選択
+Keep the app running to finish the queue.|Оставьте программу запущенной до завершения очереди.|App bis zum Abschluss geöffnet lassen.|请保持程序运行直到队列完成。|キュー完了までアプリを起動してください。
+Save|Сохранить|Speichern|保存|保存
+""".strip().splitlines():
+    values = row.split("|")
+    assert len(values) == 5
     labels[values[1]] = values

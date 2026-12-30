@@ -1,56 +1,82 @@
+import os
 import tempfile
-from pathlib import Path
-import languages as lang
-import twitch_downloader_gui as gui
+from unittest.mock import patch
+import time
+
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
 with tempfile.TemporaryDirectory() as d:
-    lang.FILE = Path(d)/"language.txt"
-    gui.SETTINGS = Path(d)/"theme.txt"
-    lang.language = 0
-    root = gui.tk.Tk()
-    app = gui.TwitchDownloaderGUI(root)
-    root.update()
-    assert app.status.get() == 'Ready'
-    assert len(app.localized)>=12, app.localized
-    for i, name in enumerate(lang.NAMES):
-        app.selector.current(i)
-        app.change_language(True)
-        assert lang.FILE.read_text(encoding="utf-8")==name
-        for mode in range(4):
-            app.mode.set(mode)
-            app.refresh()
-            root.update()
-            assert app.hint.cget('text')==lang.tr(gui.HINTS[mode])
-            for w,key in app.localized:
-                assert str(w.cget('text')) == lang.tr(key)
-        try: gui.interval("01:00","00:01")
-        except ValueError as exc: assert str(exc)==lang.tr("Конец должен быть позже начала.")
-        else: raise AssertionError
-        print(name,app.status.get(),app.go.cget('text'))
-    from unittest.mock import patch
-    for dark in (True, False, True):
-        app.dark = dark
-        app.apply_theme()
-        popup = root.tk.call("ttk::combobox::PopdownWindow", app.selector)
-        for option in ("foreground", "background"):
-            expected = root.tk.call(f"{popup}.f.l", "cget", "-" + option)
-            key = "fieldbackground" if option == "background" else option
-            for state in (("readonly",), ("readonly","focus")):
-                assert str(app.style.lookup("Language.TCombobox", key, state)) == str(expected)
-        assert str(root.tk.call(f"{popup}.f.l", "cget", "-background")) == ("#222231" if dark else "#ffffff")
-    assert not app.update_btn.bind("<Control-ButtonPress-1>")
-    with patch.object(app, "offer_update") as prompt:
-        app.notify("v" + gui.ft.VERSION, False)
-        assert not prompt.called
-        app.notify("v9.0.0", False)
-        prompt.assert_called_once()
-        app.set_busy(True)
-        app.notify("v9.0.0", False)
-        assert app.pending_release == "v9.0.0" and prompt.call_count == 1
-        app.set_busy(False)
-    app.offer_update("v9.0.0")
-    root.update_idletasks()
-    dialog = root.grab_current()
-    assert dialog and dialog.title() == lang.tr("Доступно обновление")
-    dialog.destroy()
-    root.destroy()
+    os.environ["APPDATA"] = d
+    import desktop as ui
+
+    app = ui.QApplication([])
+    app.setStyle("Fusion")
+    w = ui.Studio()
+    w.show()
+    app.processEvents()
+    assert (
+        w.tabs.count() == 5 and not w.shutdown.isChecked() and not w.detect.isChecked()
+    )
+    for i, name in enumerate(ui.lang.NAMES):
+        w.languages.setCurrentIndex(i)
+        w.theme()
+        w.theme()
+        app.processEvents()
+        assert w.tabs.tabText(0) == ui.tr("Загрузка")
+        assert w.form.count() == 6
+        if i:
+            assert ui.lang.FILE.read_text(encoding="utf-8") == name
+    assert ui.parse("1:02:03.250") == 3723.25
+    for invalid in ["00:80", "nonsense", "1:02:09.1234"]:
+        try:
+            ui.parse(invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(invalid)
+    w.link.setText("https://www.twitch.tv/videos/123")
+    w.timer.stop()
+    w.info = {"choices": {"720p60": {"fps": 60}}, "title": "Demo"}
+    w.line.duration = 400
+    w.line.chapters = [(0, 30, "A"), (30, 90, "B"), (90, 400, "A")]
+    w.populate()
+    w.choose_chapter(1)
+    assert w.ranges == [[0, 30], [90, 400]]
+    w.mark(30, 35.5)
+    w.add_range()
+    assert w.ranges[-1] == [30, 35.5]
+    w.line.pos = 1
+    with patch.object(w, "seek") as seek:
+        w.step(1)
+        seek.assert_called_once_with(61 / 60)
+    with patch.object(w, "pump"):
+        w.enqueue()
+        assert len(w.jobs) == 1
+        w.favorites["tester"] = {"live": True, "vod": True}
+        w.found("tester", (None, None, [dict(id="100", title="Existing")]))
+        assert len(w.jobs) == 1
+        for _ in range(2):
+            w.found(
+                "tester",
+                (None, dict(id="101", title="Live"), [dict(id="102", title="New")]),
+            )
+        assert len(w.jobs) == 3 and len(ui.read()["queue"]) == 3
+    w.jobs.clear()
+    w.favorites.clear()
+    w.languages.setCurrentIndex(0)
+    w.save()
+    with (
+        patch.object(ui.media, "run", return_value=d),
+        patch.object(w, "monitor"),
+        patch.object(w, "check"),
+    ):
+        w.enqueue()
+        for i in range(50):
+            app.processEvents()
+            if w.history:
+                break
+            time.sleep(0.01)
+        assert w.history[0]["status"] == 2 and not w.jobs
+    w.tray.hide()
+    w.hide()
+    print("Desktop tests passed")
