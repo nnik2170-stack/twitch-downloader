@@ -1,3 +1,4 @@
+import features as ft
 import languages as lang
 from languages import tr
 import os
@@ -25,7 +26,7 @@ def seconds(value):
     parts = value.strip().split(":")
     if len(parts) not in (2, 3) or not all(re.fullmatch(r"[0-9]{1,6}", p) for p in parts):
         raise ValueError(tr("Введите время в формате ЧЧ:ММ:СС или ММ:СС."))
-    if any(len(p) > 2 or int(p) >= 60 for p in parts[1:]):
+    if any(len(p) != 2 or int(p) >= 60 for p in parts[1:]):
         raise ValueError(tr("После двоеточия допустимы значения от 00 до 59."))
     result = 0
     for part in parts:
@@ -68,7 +69,8 @@ def command(url, folder, mode, span=None):
     suffix = ""
     if mode == 1:
         a, b = map(stamp, span)
-        cmd += ["--download-sections", f"*{a}-{b}", "--force-keyframes-at-cuts"]
+        cmd += ["--download-sections", f"*{a}-{b}", "--force-keyframes-at-cuts",
+                "--downloader-args", "ffmpeg_o:-progress pipe:1 -nostats -stats_period 0.4 -loglevel error"]
         suffix = " " + (a + "_" + b).replace(":", "-")
     elif mode in (2, 3):
         cmd.append("--no-part")
@@ -80,7 +82,7 @@ def command(url, folder, mode, span=None):
 class TwitchDownloaderGUI:
     def __init__(self, root):
         self.root = root
-        root.title("Twitch Downloader")
+        root.title("Twitch Downloader " + ft.VERSION)
         self.style = ttk.Style(root)
         self.style.theme_use("clam")
         self.messages = queue.Queue()
@@ -109,7 +111,8 @@ class TwitchDownloaderGUI:
         ttk.Label(top, text="Twitch Downloader", font=("Segoe UI", 19, "bold")).pack(side="left")
         self.toggle = ttk.Button(top, command=self.theme)
         self.toggle.pack(side="right")
-        self.selector = ttk.Combobox(top, state="readonly", width=13, values=lang.NAMES)
+        self.selector = ttk.Combobox(top, state="readonly", width=13, values=lang.NAMES,
+                                     style="Language.TCombobox", exportselection=False)
         self.selector.current(lang.language)
         self.selector.pack(side="right", padx=12)
         self.selector.bind("<<ComboboxSelected>>", self.change_language)
@@ -157,13 +160,23 @@ class TwitchDownloaderGUI:
         self.go.pack(side="left", fill="x", expand=True)
         self.cancel = ttk.Button(buttons, text="Остановить", command=self.abort, state="disabled", width=17)
         self.cancel.pack(side="left", padx=(8, 0))
+        ttk.Button(buttons, text="Открыть папку", command=self.open_folder).pack(side="left", padx=(8,0))
+        self.progress = ttk.Progressbar(main, maximum=100, mode="determinate")
+        self.progress.pack(fill="x", pady=(5,2))
+        self.metric = ttk.Label(main, style="Hint.TLabel", anchor="center")
+        self.metric.pack(fill="x")
         info = row()
         ttk.Label(info, text="Журнал", style="Bold.TLabel").pack(side="left")
         ttk.Label(info, textvariable=self.status, style="Hint.TLabel").pack(side="right")
-        ttk.Label(main, text="by BuBLiK", font=("Segoe UI", 8), style="Hint.TLabel").pack(side="bottom", anchor="e", pady=(6, 0))
+        bottom = ttk.Frame(main)
+        bottom.pack(side="bottom", fill="x", pady=(8,0))
+        self.checking = False
+        self.update_btn = ttk.Button(bottom, command=lambda: self.updates(True))
+        self.update_btn.pack(side="left")
+        ttk.Label(bottom, text="v" + ft.VERSION + "    by BuBLiK", font=("Segoe UI", 8), style="Hint.TLabel").pack(side="right")
         panel = ttk.Frame(main)
         panel.pack(fill="both", expand=True)
-        self.log = tk.Text(panel, width=40, height=7, wrap="word", state="disabled",
+        self.log = tk.Text(panel, width=40, height=5, wrap="word", state="disabled",
                            font=("Consolas", 10), relief="flat", padx=12, pady=10)
         scrollbar = ttk.Scrollbar(panel, command=self.log.yview)
         scrollbar.pack(side="right", fill="y")
@@ -193,6 +206,7 @@ class TwitchDownloaderGUI:
         self.entry.focus_set()
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(70, self.poll)
+        root.after(900, self.updates)
 
     def change_language(self, event=None):
         status = next((k for k,v in lang.labels.items() if v[lang.language] == self.status.get()), None)
@@ -205,6 +219,7 @@ class TwitchDownloaderGUI:
             widget.configure(text=tr(key))
         if status:
             self.status.set(tr(status))
+        self.update_btn.configure(text=tr("Проверка…" if self.checking else "Проверить обновления"))
         self.apply_theme()
         self.refresh()
 
@@ -228,6 +243,24 @@ class TwitchDownloaderGUI:
         s.configure(".", background=bg, foreground=fg, font=("Segoe UI", 10),
                     bordercolor=btn, lightcolor=btn, darkcolor=btn, troughcolor=bg,
                     selectbackground=purple, selectforeground="white")
+        combo = "Language.TCombobox"
+        s.configure(combo, padding=(8, 6), fieldbackground=field, foreground=fg,
+                    background=btn, arrowcolor=fg, bordercolor=btn,
+                    lightcolor=btn, darkcolor=btn, selectbackground=field,
+                    selectforeground=fg)
+        s.map(combo, fieldbackground=[("disabled", btn), ("readonly", field)],
+              foreground=[("disabled", muted), ("readonly", fg)],
+              background=[("disabled", btn), ("active", hover), ("readonly", btn)],
+              arrowcolor=[("disabled", muted), ("!disabled", fg)],
+              selectbackground=[("disabled", btn), ("readonly", field)],
+              selectforeground=[("disabled", muted), ("readonly", fg)],
+              bordercolor=[("focus", "#996aff"), ("!focus", btn)])
+        # Tk renders the popup with a separate classic Listbox.
+        popup = self.selector.tk.call("ttk::combobox::PopdownWindow", self.selector)
+        self.selector.tk.call(f"{popup}.f.l", "configure", "-background", field,
+                              "-foreground", fg, "-selectbackground", purple,
+                              "-selectforeground", "white", "-highlightthickness", 0)
+        s.configure("Horizontal.TProgressbar", background=purple, lightcolor=purple, darkcolor=purple, troughcolor=field, bordercolor=field, thickness=10)
         s.configure("Hint.TLabel", foreground=muted)
         s.configure("Bold.TLabel", font=("Segoe UI", 10, "bold"))
         s.configure("TEntry", padding=8, fieldbackground=field, insertcolor=fg)
@@ -311,6 +344,62 @@ class TwitchDownloaderGUI:
         self.log.see("end")
         self.log.configure(state="disabled")
 
+    def open_folder(self):
+        try:
+            path = self.folder.get().strip()
+            if not path:
+                raise ValueError(tr("Выберите папку сохранения."))
+            folder = Path(path).resolve()
+            folder.mkdir(parents=True, exist_ok=True)
+            if not folder.is_dir():
+                raise NotADirectoryError(str(folder))
+            os.startfile(str(folder), "explore")
+        except (OSError, ValueError) as exc:
+            messagebox.showerror(tr("Не удалось открыть папку."), str(exc))
+
+    def updates(self, manual=False):
+        if self.checking or self.closing:
+            return
+        self.checking = True
+        self.update_btn.configure(text=tr("Проверка…"), state="disabled")
+        def check():
+            try:
+                tag = ft.latest_version()
+            except Exception:
+                tag = None
+            self.messages.put(("release", (tag, manual)))
+        threading.Thread(target=check, daemon=True).start()
+
+    def notify(self, tag, manual):
+        self.checking = False
+        title = tr("Проверить обновления")
+        self.update_btn.configure(text=title, state="normal")
+        current = ft.VERSION
+        if not tag:
+            if manual:
+                messagebox.showwarning(title, tr("Не удалось проверить GitHub. Повторите позже."))
+        elif ft.version_tuple(tag) > ft.version_tuple(current):
+            title = tr("Доступно обновление")
+            text = f"Twitch Downloader   {current} → {tag}"
+            if messagebox.askyesno(title, text + "\n\n" + tr("Открыть страницу релиза?")):
+                try:
+                    os.startfile(ft.RELEASES + tag)
+                except OSError:
+                    self.write(ft.RELEASES + tag)
+        elif manual:
+            messagebox.showinfo(title, tr("Новых версий нет.") + f"  ({current})")
+
+    def meters(self, data):
+        percent, rate, mbps, left, finishing = data
+        self.progress["value"] = percent
+        speed = f"{rate:.2f}×" if rate else "…"
+        if mbps >= 0.005:
+            speed += f"  (≈ {mbps:.2f} MB/s)"
+        eta = "≈ " + stamp(left) if left is not None else "…"
+        self.metric.configure(text=f"{percent:.1f}%     •     " + tr("Скорость") + "  " + speed + "     •     " + tr("Осталось") + "  " + eta)
+        if finishing:
+            self.status.set(tr("Сохранение MP4…"))
+
     def download(self):
         if self.busy:
             return
@@ -325,11 +414,15 @@ class TwitchDownloaderGUI:
         except (ValueError, OSError) as exc:
             messagebox.showerror(tr("Проверка параметров"), str(exc))
             return
+        self.progress["value"] = 0
+        self.metric.configure(text="")
+        self.progress.configure(mode="indeterminate")
+        self.progress.start(18)
         self.stop.clear()
         self.set_busy(True)
         self.status.set(tr("Скачивание…"))
         self.write(tr(MODES[mode]) + ("   " + " — ".join(map(stamp, span)) if span else "") + "   →   " + folder)
-        threading.Thread(target=self.worker, args=(command(url, folder, mode, span),), daemon=True).start()
+        threading.Thread(target=self.worker, args=(command(url, folder, mode, span), span), daemon=True).start()
 
     def set_busy(self, busy):
         self.busy = busy
@@ -338,9 +431,10 @@ class TwitchDownloaderGUI:
             widget.configure(state="disabled" if busy else "normal")
         self.cancel.configure(state="normal" if busy else "disabled")
 
-    def worker(self, cmd):
+    def worker(self, cmd, span=None):
         result = tr("Ошибка скачивания")
         try:
+            prefix = DOWNLOADER
             if os.name == "nt":
                 from dependencies import prepare
                 try:
@@ -352,6 +446,29 @@ class TwitchDownloaderGUI:
                 if self.stop.is_set():
                     return
                 cmd = prefix + cmd[len(DOWNLOADER):]
+            segment = None
+            if span:
+                self.messages.put(("status", tr("Проверка длительности VOD…")))
+                probe = prefix + ["--encoding", "utf-8", "--socket-timeout", "12", "--retries", "1",
+                                  "--skip-download", "--no-playlist", "--print", "TD_LENGTH=%(duration)s", "--", cmd[-1]]
+                with subprocess.Popen(probe, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                      encoding="utf-8", errors="replace", start_new_session=os.name != "nt",
+                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as p:
+                    self.proc = p
+                    if self.stop.is_set():
+                        self.terminate(p)
+                    try:
+                        output = p.communicate(timeout=50)[0]
+                    except subprocess.TimeoutExpired:
+                        self.terminate(p)
+                        output = ""
+                    self.proc = None
+                    if self.stop.is_set():
+                        return
+                    ft.validate_vod(span, output, p.returncode)
+                segment = ft.Segment(span[1]-span[0])
+                self.messages.put(("status", tr("Скачивание…")))
+                self.messages.put(("meter", (0,0,0,None,False)))
             with subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                   encoding="utf-8", errors="replace", start_new_session=os.name != "nt",
                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) as p:
@@ -359,9 +476,17 @@ class TwitchDownloaderGUI:
                 if self.stop.is_set():
                     self.terminate(p)
                 for line in p.stdout:
+                    if segment:
+                        data = segment.feed(line)
+                        if data is not False:
+                            if data:
+                                self.messages.put(("meter", data))
+                            continue
                     self.messages.put((False, line.rstrip()))
                 if p.wait() == 0:
                     result = tr("Готово")
+        except ValueError as exc:
+            self.messages.put(("error", str(exc)))
         except Exception as exc:
             self.messages.put((False, str(exc)))
         finally:
@@ -374,7 +499,27 @@ class TwitchDownloaderGUI:
                 done, text = self.messages.get_nowait()
             except queue.Empty:
                 break
-            if done:
+            if done == "release":
+                self.notify(*text)
+                continue
+            if done == "error" and not self.stop.is_set():
+                messagebox.showerror(tr("Проверка параметров"), text)
+                self.write(text)
+                continue
+            if done == "status":
+                self.status.set(text)
+                continue
+            if done == "meter":
+                if str(self.progress["mode"]) == "indeterminate":
+                    self.progress.stop()
+                    self.progress.configure(mode="determinate")
+                self.meters(text)
+                continue
+            if done is True:
+                self.progress.stop()
+                complete = text == tr("Готово") and not self.stop.is_set()
+                self.progress.configure(mode="determinate", value=100 if complete else 0)
+                self.metric.configure(text="100%" if complete else "")
                 if self.closing:
                     self.root.destroy()
                     return

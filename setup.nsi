@@ -1,17 +1,17 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "Twitch Downloader 2.2.1"
-OutFile "TwitchDownloader-2.2.1-Setup.exe"
+Name "Twitch Downloader 2.3.1"
+OutFile "TwitchDownloader-2.3.1-Setup.exe"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\Twitch Downloader"
 Icon "app.ico"
 UninstallIcon "app.ico"
-VIProductVersion "2.2.1.0"
+VIProductVersion "2.3.1.0"
 VIAddVersionKey "ProductName" "Twitch Downloader"
 VIAddVersionKey "CompanyName" "BuBLiK"
 VIAddVersionKey "FileDescription" "Twitch Downloader Setup"
-VIAddVersionKey "FileVersion" "2.2.1"
+VIAddVersionKey "FileVersion" "2.3.1"
 VIAddVersionKey "LegalCopyright" "by BuBLiK"
 !define MUI_ICON "app.ico"
 !define MUI_UNICON "app.ico"
@@ -64,7 +64,7 @@ Section
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${KEY}" "DisplayName" "Twitch Downloader"
   WriteRegStr HKCU "${KEY}" "Publisher" "BuBLiK"
-  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.2.1"
+  WriteRegStr HKCU "${KEY}" "DisplayVersion" "2.3.1"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\TwitchDownloader.exe"
   WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   Goto done

@@ -15,7 +15,7 @@ foreach ($link in $links[0..1]) {
     $old.Arguments = '-File start.ps1'
     $old.Save()
 }
-$p = Start-Process .\TwitchDownloader-2.2.1-Setup.exe -ArgumentList '/S' -Wait -PassThru
+$p = Start-Process .\TwitchDownloader-2.3.1-Setup.exe -ArgumentList '/S' -Wait -PassThru
 if ($p.ExitCode) { throw "Setup failed $($p.ExitCode)" }
 if (Test-Path "$dir\start.ps1") { throw 'Stale launcher' }
 foreach ($file in $exe,$uninstall) {
@@ -32,7 +32,7 @@ foreach ($link in $links) {
 Start-Process -FilePath $links[0]
 for ($i=0; $i -lt 60; $i++) {
     Start-Sleep 1
-    $gui = Get-Process TwitchDownloader -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq 'Twitch Downloader' } | Select-Object -First 1
+    $gui = Get-Process TwitchDownloader -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq 'Twitch Downloader 2.3.1' } | Select-Object -First 1
     if ($gui) { break }
 }
 if (!$gui) { throw 'No Twitch Downloader window' }

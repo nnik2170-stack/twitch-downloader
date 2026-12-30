@@ -27,4 +27,21 @@ with tempfile.TemporaryDirectory() as d:
         except ValueError as exc: assert str(exc)==lang.tr("Конец должен быть позже начала.")
         else: raise AssertionError
         print(name,app.status.get(),app.go.cget('text'))
+    from unittest.mock import patch
+    for dark in (True, False, True):
+        app.dark = dark
+        app.apply_theme()
+        popup = root.tk.call("ttk::combobox::PopdownWindow", app.selector)
+        for option in ("foreground", "background"):
+            expected = root.tk.call(f"{popup}.f.l", "cget", "-" + option)
+            key = "fieldbackground" if option == "background" else option
+            for state in (("readonly",), ("readonly","focus")):
+                assert str(app.style.lookup("Language.TCombobox", key, state)) == str(expected)
+        assert str(root.tk.call(f"{popup}.f.l", "cget", "-background")) == ("#222231" if dark else "#ffffff")
+    assert not app.update_btn.bind("<Control-ButtonPress-1>")
+    with patch.object(gui.messagebox, "askyesno", return_value=False) as prompt:
+        app.notify("v" + gui.ft.VERSION, False)
+        assert not prompt.called
+        app.notify("v9.0.0", False)
+        prompt.assert_called_once()
     root.destroy()

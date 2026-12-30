@@ -66,3 +66,21 @@ Installing yt-dlp…|Установка yt-dlp…|yt-dlp wird installiert…|正
     values = row.split('|')
     assert len(values)==5
     labels[values[1]] = values
+
+for row in """Open folder|Открыть папку|Ordner öffnen|打开文件夹|フォルダーを開く
+Check for updates|Проверить обновления|Nach Updates suchen|检查更新|更新を確認
+Checking…|Проверка…|Suche läuft…|正在检查…|確認中…
+Update available|Доступно обновление|Update verfügbar|有可用更新|更新があります
+Open release page?|Открыть страницу релиза?|Release-Seite öffnen?|打开发行页面？|リリースページを開きますか？
+No newer release found.|Новых версий нет.|Keine neuere Version verfügbar.|没有新版本。|新しいバージョンはありません。
+Could not check GitHub. Try again later.|Не удалось проверить GitHub. Повторите позже.|GitHub ist nicht erreichbar. Bitte später erneut versuchen.|无法检查 GitHub，请稍后重试。|GitHub に接続できません。後でもう一度お試しください。
+Checking VOD length…|Проверка длительности VOD…|VOD-Länge wird geprüft…|正在检查录像时长…|動画の長さを確認中…
+Could not verify VOD length. Check the link and access.|Не удалось определить длительность VOD. Проверьте ссылку и доступ к записи.|VOD-Länge unbekannt. Link und Zugriff prüfen.|无法获取录像时长，请检查链接和访问权限。|動画の長さを取得できません。リンクと閲覧権限を確認してください。
+The selected range exceeds the VOD length of {0}.|Выбранный интервал выходит за пределы VOD. Длительность записи — {0}.|Der Zeitraum überschreitet die VOD-Länge von {0}.|所选时间范围超出录像时长 {0}。|指定範囲が動画の長さ（{0}）を超えています。
+Speed|Скорость|Tempo|速度|速度
+Time left|Осталось|Restzeit|剩余时间|残り時間
+Finalizing MP4…|Сохранение MP4…|MP4 wird gespeichert…|正在保存 MP4…|MP4 を保存中…
+Could not open folder.|Не удалось открыть папку.|Ordner konnte nicht geöffnet werden.|无法打开文件夹。|フォルダーを開けません。""".splitlines():
+    values = row.split('|')
+    assert len(values)==5
+    labels[values[1]] = values
